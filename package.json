@@ -1,0 +1,28 @@
+{
+  "name": "factory-os",
+  "version": "1.0.0",
+  "description": "Factory OS MCP Server — manufacturing operations as typed MCP tools",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx --watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "inspect": "npx @modelcontextprotocol/inspector node -- --import tsx src/index.ts",
+    "demo": "tsx --env-file=.env src/agent/demo.ts",
+    "demo:planning": "tsx --env-file=.env src/agent/demo-production-planning.ts",
+    "demo:quality": "tsx --env-file=.env src/agent/demo-quality-crisis.ts",
+    "demo:gui": "tsx --env-file=.env src/agent/demo-server.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.81.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "express": "^5.2.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.5.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2"
+  }
+}

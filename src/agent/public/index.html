@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Factory OS — Agentic Demo</title>
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #161a20;
+      --border: #2a2f38;
+      --text: #c9d1d9;
+      --dim: #6e7681;
+      --cyan: #56d4dd;
+      --magenta: #d458b0;
+      --red: #f07070;
+      --yellow: #e5c07b;
+      --green: #98c379;
+      --white: #e6edf3;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Cascadia Code", "Fira Code", "Consolas", "Menlo", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--white);
+      text-transform: uppercase;
+    }
+
+    header h1 .dim { color: var(--dim); font-weight: 400; }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 3px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--dim);
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Scenario nav ── */
+    nav {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      padding: 5px 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--dim);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      letter-spacing: 0.03em;
+    }
+
+    .btn:hover:not(:disabled) { color: var(--text); border-color: #444c58; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-cyan  { --accent: var(--cyan); }
+    .btn-magenta { --accent: var(--magenta); }
+    .btn-red   { --accent: var(--red); }
+
+    .btn-scenario:hover:not(:disabled),
+    .btn-scenario.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    }
+
+    .btn-run-all {
+      background: color-mix(in srgb, var(--green) 12%, var(--surface));
+      border-color: color-mix(in srgb, var(--green) 40%, var(--border));
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .btn-run-all:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--green) 20%, var(--surface));
+    }
+
+    .btn-stop {
+      background: color-mix(in srgb, var(--red) 8%, var(--surface));
+      border-color: color-mix(in srgb, var(--red) 30%, var(--border));
+      color: var(--red);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--red) 16%, var(--surface));
+    }
+
+    .sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* ── Output area ── */
+    .output-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0 20px 0 20px;
+    }
+
+    .output-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0 6px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    #output {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 0 20px;
+      scroll-behavior: smooth;
+    }
+
+    #output::-webkit-scrollbar { width: 4px; }
+    #output::-webkit-scrollbar-track { background: transparent; }
+    #output::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .line { padding: 1px 0; white-space: pre-wrap; word-break: break-word; }
+
+    .line-scenario-header {
+      margin: 16px 0 8px;
+      color: var(--yellow);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+    }
+
+    .line-step {
+      margin-top: 14px;
+      color: var(--yellow);
+      font-weight: 600;
+    }
+
+    .line-user {
+      color: var(--dim);
+      border-left: 2px solid var(--border);
+      padding-left: 8px;
+      margin: 4px 0;
+      font-size: 12px;
+    }
+
+    .line-tool {
+      color: var(--cyan);
+      opacity: 0.75;
+      font-size: 12px;
+    }
+
+    .line-tool .tool-name { opacity: 1; }
+    .line-tool .tool-args { opacity: 0.55; }
+
+    .line-response { color: var(--green); margin: 6px 0 4px; }
+
+    .line-complete {
+      color: var(--dim);
+      font-style: italic;
+      margin-top: 8px;
+    }
+
+    .line-error {
+      color: var(--red);
+      border-left: 2px solid var(--red);
+      padding-left: 8px;
+    }
+
+    .line-all-complete {
+      margin-top: 16px;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* ── Status bar ── */
+    #status-bar {
+      flex-shrink: 0;
+      padding: 6px 20px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #status-bar .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--dim);
+      flex-shrink: 0;
+    }
+
+    #status-bar.running .dot {
+      background: var(--green);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    #status-bar.error .dot { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>FACTORY OS <span class="dim">— Agentic Demo</span></h1>
+  <span class="badge">MCP + Claude</span>
+</header>
+
+<nav id="nav">
+  <button class="btn btn-scenario btn-cyan"    data-id="supply-chain"        data-color="cyan">Supply Chain Disruption</button>
+  <button class="btn btn-scenario btn-magenta" data-id="production-planning" data-color="magenta">Production Planning</button>
+  <button class="btn btn-scenario btn-red"     data-id="quality-crisis"      data-color="red">Quality Crisis</button>
+  <div class="sep"></div>
+  <button class="btn btn-run-all" id="btn-run-all">▶ Run All</button>
+  <button class="btn btn-stop"    id="btn-stop" disabled>■ Stop</button>
+</nav>
+
+<div class="output-wrap">
+  <div class="output-header">
+    <span>Output</span>
+    <button class="btn" id="btn-clear">Clear</button>
+  </div>
+  <div id="output" role="log" aria-live="polite"></div>
+</div>
+
+<div id="status-bar">
+  <div class="dot"></div>
+  <span id="status-text">Ready — select a scenario or click Run All</span>
+</div>
+
+<script>
+  const output   = document.getElementById('output');
+  const statusBar = document.getElementById('status-bar');
+  const statusText = document.getElementById('status-text');
+  const btnStop  = document.getElementById('btn-stop');
+  const btnRunAll = document.getElementById('btn-run-all');
+  const btnClear = document.getElementById('btn-clear');
+
+  let es = null; // active EventSource
+
+  // ── Helpers ──────────────────────────────────────────────────────────
+
+  function setStatus(text, state) {
+    statusText.textContent = text;
+    statusBar.className = state || '';
+  }
+
+  function setRunning(running) {
+    btnStop.disabled = !running;
+    btnRunAll.disabled = running;
+    document.querySelectorAll('.btn-scenario').forEach(b => b.disabled = running);
+    setStatus(running ? 'Running…' : 'Ready', running ? 'running' : '');
+  }
+
+  function appendLine(cls, content) {
+    const div = document.createElement('div');
+    div.className = 'line ' + cls;
+    div.textContent = content;
+    output.appendChild(div);
+    output.scrollTop = output.scrollHeight;
+    return div;
+  }
+
+  function scenarioColor(id) {
+    return { 'supply-chain': 'cyan', 'production-planning': 'magenta', 'quality-crisis': 'red' }[id] || 'cyan';
+  }
+
+  // ── Event handling ───────────────────────────────────────────────────
+
+  function handleEvent(event) {
+    switch (event.type) {
+
+      case 'scenario_start': {
+        const labels = {
+          'supply-chain': 'SUPPLY CHAIN DISRUPTION',
+          'production-planning': 'PRODUCTION PLANNING',
+          'quality-crisis': 'QUALITY CRISIS'
+        };
+        appendLine('line-scenario-header',
+          '━━━ ' + (labels[event.scenarioId] || event.label.toUpperCase()) + ' ━━━');
+        break;
+      }
+
+      case 'step_start':
+        appendLine('line-step',
+          'Step ' + (event.stepIndex + 1) + '/' + event.stepTotal + ': ' + event.title);
+        setStatus('Running — ' + event.title, 'running');
+        break;
+
+      case 'user_prompt':
+        appendLine('line-user', 'User: ' + event.prompt);
+        break;
+
+      case 'tool_call': {
+        const div = document.createElement('div');
+        div.className = 'line line-tool';
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'tool-name';
+        nameSpan.textContent = '  > ' + event.toolName;
+        div.appendChild(nameSpan);
+        if (Object.keys(event.args).length > 0) {
+          const argsSpan = document.createElement('span');
+          argsSpan.className = 'tool-args';
+          argsSpan.textContent = '  ' + JSON.stringify(event.args);
+          div.appendChild(argsSpan);
+        }
+        output.appendChild(div);
+        output.scrollTop = output.scrollHeight;
+        break;
+      }
+
+      case 'agent_response':
+        appendLine('line-response', event.text);
+        break;
+
+      case 'scenario_complete':
+        appendLine('line-complete', '✓ Scenario complete.');
+        break;
+
+      case 'all_complete':
+        appendLine('line-all-complete', '✓ All scenarios complete.');
+        setRunning(false);
+        setStatus('All scenarios complete', '');
+        closeStream();
+        break;
+
+      case 'error':
+        appendLine('line-error', 'Error: ' + event.message);
+        setRunning(false);
+        setStatus('Error — ' + event.message, 'error');
+        closeStream();
+        break;
+    }
+  }
+
+  // ── Stream management ────────────────────────────────────────────────
+
+  function closeStream() {
+    if (es) { es.close(); es = null; }
+  }
+
+  function startStream(url) {
+    closeStream();
+    setRunning(true);
+
+    es = new EventSource(url);
+
+    es.onmessage = function(e) {
+      try {
+        handleEvent(JSON.parse(e.data));
+      } catch(err) {
+        console.error('Parse error:', err);
+      }
+    };
+
+    es.onerror = function() {
+      // Only treat as error if we haven't already received all_complete
+      if (es) {
+        appendLine('line-error', 'Connection lost.');
+        setRunning(false);
+        setStatus('Connection lost', 'error');
+        closeStream();
+      }
+    };
+  }
+
+  // ── Button handlers ──────────────────────────────────────────────────
+
+  document.querySelectorAll('.btn-scenario').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('.btn-scenario').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      startStream('/api/run/' + btn.dataset.id);
+    });
+  });
+
+  btnRunAll.addEventListener('click', function() {
+    document.querySelectorAll('.btn-scenario').forEach(b => b.classList.remove('active'));
+    startStream('/api/run-all');
+  });
+
+  btnStop.addEventListener('click', function() {
+    fetch('/api/stop', { method: 'POST' }).catch(console.error);
+    closeStream();
+    setRunning(false);
+    setStatus('Stopped', '');
+    appendLine('line-complete', '■ Stopped by user.');
+  });
+
+  btnClear.addEventListener('click', function() {
+    output.innerHTML = '';
+  });
+</script>
+</body>
+</html>
